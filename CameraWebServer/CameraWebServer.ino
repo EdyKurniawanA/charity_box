@@ -245,6 +245,33 @@ void sendSystemStatus() {
   sendTelegram(status);
 }
 
+String parseGPSData(String gpsData) {
+  // Parse GPS data format: "Lat=..., Lng=..., Alt=...m, Sat=..."
+  // Extract only latitude and longitude for easy copying
+  
+  int latStart = gpsData.indexOf("Lat=");
+  int lngStart = gpsData.indexOf("Lng=");
+  
+  if (latStart == -1 || lngStart == -1) {
+    return gpsData; // Return original if parsing fails
+  }
+  
+  // Find the end of latitude value
+  int latEnd = gpsData.indexOf(",", latStart);
+  if (latEnd == -1) latEnd = gpsData.length();
+  
+  // Find the end of longitude value  
+  int lngEnd = gpsData.indexOf(",", lngStart);
+  if (lngEnd == -1) lngEnd = gpsData.length();
+  
+  // Extract latitude and longitude values
+  String latitude = gpsData.substring(latStart + 4, latEnd);
+  String longitude = gpsData.substring(lngStart + 4, lngEnd);
+  
+  // Format for easy copying: "lat, lng"
+  return latitude + ", " + longitude;
+}
+
 void sendHelpMessage() {
   String help = "Bantuan Bot Kotak Amal Nurul Ilmi\n\n";
   help += "Perintah yang Tersedia:\n\n";
@@ -437,7 +464,12 @@ void loop() {
         // GPS_DATA: Lat=..., Lng=..., Alt=...m, Sat=...
         if (pendingCommand == "gps") {
           String gpsInfo = command.substring(9); // Remove "GPS_DATA:" prefix
-          sendTelegram("📍 Lokasi GPS:\n" + gpsInfo);
+          String coordinates = parseGPSData(gpsInfo);
+          String message = "📍 Lokasi GPS:\n\n";
+          message += "📋 Koordinat (klik untuk menyalin):\n";
+          message += "`" + coordinates + "`\n\n";
+          message += "📊 Detail lengkap:\n" + gpsInfo;
+          sendTelegram(message);
           pendingCommand = "";
         }
       } else if (command.startsWith("GPS_STATUS:")) {
